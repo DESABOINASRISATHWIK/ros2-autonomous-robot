@@ -1,0 +1,125 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ========================= -->
+  <!-- LIDAR LINK -->
+  <!-- ========================= -->
+
+  <link name="lidar_link">
+
+    <!-- Visual representation of LiDAR -->
+
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <cylinder radius="0.08" length="0.05"/>
+      </geometry>
+
+      <material name="black"/>
+    </visual>
+
+
+    <!-- Collision -->
+
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+
+      <geometry>
+        <cylinder radius="0.08" length="0.05"/>
+      </geometry>
+    </collision>
+
+
+    <!-- Small mass for the sensor -->
+
+    <inertial>
+      <mass value="0.1"/>
+
+      <origin xyz="0 0 0"/>
+
+      <inertia
+        ixx="0.0001"
+        ixy="0"
+        ixz="0"
+        iyy="0.0001"
+        iyz="0"
+        izz="0.0001"/>
+    </inertial>
+
+  </link>
+
+
+  <!-- ========================= -->
+  <!-- LIDAR JOINT -->
+  <!-- ========================= -->
+
+  <joint name="lidar_joint"
+         type="fixed">
+
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+
+    <!-- Place LiDAR on top of robot -->
+
+    <origin xyz="0 0 0.125"
+            rpy="0 0 0"/>
+
+  </joint>
+
+
+  <!-- ========================= -->
+  <!-- GAZEBO LIDAR SENSOR -->
+  <!-- ========================= -->
+
+  <gazebo reference="lidar_link">
+
+    <sensor
+      name="lidar"
+      type="gpu_lidar">
+
+      <topic>/scan</topic>
+
+      <!--
+        CRITICAL: without this, gz-sim publishes the scan using its own
+        auto-generated scoped frame name (model/link/sensor, e.g.
+        "four_wheel_robot/base_link/lidar") instead of the URDF link name.
+        robot_state_publisher only ever broadcasts a TF for "lidar_link",
+        so that auto-generated frame never exists in the TF tree and
+        slam_toolbox silently drops every scan. Pinning gz_frame_id makes
+        the published LaserScan.header.frame_id match the real TF frame.
+      -->
+      <gz_frame_id>lidar_link</gz_frame_id>
+
+      <update_rate>10</update_rate>
+
+      <ray>
+
+        <scan>
+
+          <horizontal>
+            <samples>720</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+
+        </scan>
+
+        <range>
+          <min>0.12</min>
+          <max>10.0</max>
+          <resolution>0.01</resolution>
+        </range>
+
+      </ray>
+
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+
+    </sensor>
+
+  </gazebo>
+
+</robot>

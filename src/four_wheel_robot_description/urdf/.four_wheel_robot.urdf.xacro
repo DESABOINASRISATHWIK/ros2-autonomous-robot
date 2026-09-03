@@ -1,0 +1,211 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro"
+       name="four_wheel_robot">
+
+  <xacro:property name="base_length" value="0.8"/>
+  <xacro:property name="base_width" value="0.6"/>
+  <xacro:property name="base_height" value="0.2"/>
+
+  <xacro:property name="wheel_radius" value="0.15"/>
+  <xacro:property name="wheel_width" value="0.08"/>
+  <xacro:property name="wheel_mass" value="1.0"/>
+  <xacro:property name="wheel_x_offset" value="0.30"/>
+  <xacro:property name="wheel_y_offset" value="0.34"/>
+  <xacro:property name="wheel_z_offset" value="-0.10"/>
+ <!-- ========================= -->
+<!-- BASE LINK -->
+<!-- ========================= -->
+
+<link name="base_link">
+
+  <!-- How the chassis looks -->
+  <visual>
+
+    <geometry>
+      <box size="${base_length}
+                 ${base_width}
+                 ${base_height}"/>
+    </geometry>
+
+    <material name="blue">
+      <color rgba="0.1 0.3 0.8 1.0"/>
+    </material>
+
+  </visual>
+
+
+  <!-- Physical shape used for collisions -->
+  <collision>
+
+    <geometry>
+      <box size="${base_length}
+                 ${base_width}
+                 ${base_height}"/>
+    </geometry>
+
+  </collision>
+
+
+  <!-- Physical mass properties -->
+  <inertial>
+
+    <!-- 10 kg chassis -->
+    <mass value="10.0"/>
+
+    <!-- Center of mass -->
+    <origin xyz="0 0 0"/>
+
+    <!-- Inertia tensor -->
+    <inertia
+      ixx="0.3333"
+      ixy="0"
+      ixz="0"
+      iyy="0.5667"
+      iyz="0"
+      izz="0.8333"/>
+
+  </inertial>
+
+</link>
+<!-- ========================= -->
+<!-- WHEEL MACRO -->
+<!-- ========================= -->
+
+<xacro:macro name="wheel" params="name x y">
+
+  <!-- Wheel link -->
+
+  <link name="${name}_wheel">
+
+    <!-- Visual geometry -->
+
+    <visual>
+
+      <origin xyz="0 0 0"
+              rpy="1.5708 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+
+      <material name="black">
+        <color rgba="0.05 0.05 0.05 1"/>
+      </material>
+
+    </visual>
+
+
+    <!-- Collision geometry -->
+
+    <collision>
+
+      <origin xyz="0 0 0"
+              rpy="1.5708 0 0"/>
+
+      <geometry>
+        <cylinder
+          radius="${wheel_radius}"
+          length="${wheel_width}"/>
+      </geometry>
+
+    </collision>
+
+
+    <inertial>
+
+       <mass value="${wheel_mass}"/>
+
+       <origin xyz="0 0 0"
+               rpy="1.5708 0 0"/>
+
+       <inertia
+         ixx="0.00616"
+         ixy="0"
+         ixz="0"
+         iyy="0.00616"
+         iyz="0"
+         izz="0.01125"/>
+
+     </inertial>
+  </link>
+
+
+  <!-- Wheel joint -->
+
+  <joint
+    name="${name}_wheel_joint"
+    type="continuous">
+
+    <parent link="base_link"/>
+    <child link="${name}_wheel"/>
+
+    <origin
+      xyz="${x} ${y} ${wheel_z_offset}"
+      rpy="0 0 0"/>
+
+    <axis xyz="0 1 0"/>
+
+  </joint>
+</xacro:macro>
+<!-- ========================= -->
+<!-- FOUR WHEELS -->
+<!-- ========================= -->
+<xacro:wheel
+  name="front_left"
+  x="${wheel_x_offset}"
+  y="${wheel_y_offset}"/>
+
+<xacro:wheel
+  name="front_right"
+  x="${wheel_x_offset}"
+  y="${-wheel_y_offset}"/>
+
+<xacro:wheel
+  name="rear_left"
+  x="${-wheel_x_offset}"
+  y="${wheel_y_offset}"/>
+
+<xacro:wheel
+  name="rear_right"
+  x="${-wheel_x_offset}"
+  y="${-wheel_y_offset}"/>
+<!-- ========================= -->
+<!-- GAZEBO DIFFERENTIAL DRIVE -->
+<!-- ========================= -->
+
+<gazebo>
+
+  <plugin
+    filename="gz-sim-diff-drive-system"
+    name="gz::sim::systems::DiffDrive">
+
+    <!-- Left wheels -->
+    <left_joint>front_left_wheel_joint</left_joint>
+    <left_joint>rear_left_wheel_joint</left_joint>
+
+    <!-- Right wheels -->
+    <right_joint>front_right_wheel_joint</right_joint>
+    <right_joint>rear_right_wheel_joint</right_joint>
+
+    <!-- Robot geometry -->
+    <wheel_separation>0.68</wheel_separation>
+    <wheel_radius>0.15</wheel_radius>
+
+    <!-- Topics -->
+    <topic>/cmd_vel</topic>
+    <odom_topic>/odom</odom_topic>
+
+    <!-- Frames -->
+    <frame_id>odom</frame_id>
+    <child_frame_id>base_link</child_frame_id>
+
+    <!-- Odometry publishing -->
+    <odom_publish_frequency>30</odom_publish_frequency>
+
+  </plugin>
+
+</gazebo>
+</robot>

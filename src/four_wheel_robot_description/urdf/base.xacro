@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ========================= -->
+  <!-- BASE LINK -->
+  <!-- ========================= -->
+
+  <link name="base_link">
+
+    <!-- ========================= -->
+    <!-- VISUAL -->
+    <!-- ========================= -->
+
+    <visual>
+
+      <geometry>
+        <box size="${base_length}
+                   ${base_width}
+                   ${base_height}"/>
+      </geometry>
+
+      <material name="blue"/>
+
+    </visual>
+
+
+    <!-- ========================= -->
+    <!-- COLLISION -->
+    <!-- ========================= -->
+
+    <collision>
+
+      <geometry>
+        <box size="${base_length}
+                   ${base_width}
+                   ${base_height}"/>
+      </geometry>
+
+    </collision>
+
+
+    <!-- ========================= -->
+    <!-- INERTIAL -->
+    <!-- ========================= -->
+
+    <inertial>
+
+      <mass value="10.0"/>
+
+      <origin xyz="0 0 0"/>
+
+      <inertia
+        ixx="0.3333"
+        ixy="0"
+        ixz="0"
+        iyy="0.5667"
+        iyz="0"
+        izz="0.8333"/>
+
+    </inertial>
+
+  </link>
+
+</robot>
