@@ -1,0 +1,50 @@
+slam_toolbox:
+  ros__parameters:
+
+    use_sim_time: true
+
+    # Frames
+    odom_frame: odom
+    map_frame: map
+    base_frame: base_footprint
+
+    # Laser
+    scan_topic: /scan
+
+    # Mapping
+    mode: mapping
+
+    # Resolution
+    resolution: 0.05
+
+    # Update intervals
+    minimum_time_interval: 0.5
+    minimum_travel_distance: 0.1
+    minimum_travel_heading: 0.1
+
+    # TF
+    transform_publish_period: 0.05
+
+    # Map
+    map_update_interval: 5.0
+
+    # Scan matching
+    use_scan_matching: true
+    use_scan_barycenter: true
+
+    # Solver
+    solver_plugin: solver_plugins::CeresSolver
+    ceres_linear_solver: SPARSE_NORMAL_CHOLESKY
+    ceres_preconditioner: SCHUR_JACOBI
+    ceres_trust_strategy: LEVENBERG_MARQUARDT
+    ceres_dogleg_type: TRADITIONAL_DOGLEG
+    ceres_loss_function: None
+
+    # --- added for the mobile manipulator (front LiDAR, ~190 deg FOV) ---
+    max_laser_range: 10.0
+    transform_timeout: 0.2
+    tf_buffer_duration: 30.0
+    throttle_scans: 1
+    # Note: scans are only integrated after minimum_travel_distance /
+    # minimum_travel_heading (above), so the map is not modified while the
+    # robot stands still during manipulation.

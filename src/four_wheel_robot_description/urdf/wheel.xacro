@@ -1,108 +1,42 @@
 <?xml version="1.0"?>
-
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <!-- ========================= -->
-  <!-- WHEEL MACRO -->
-  <!-- ========================= -->
-
   <xacro:macro name="wheel" params="name x y">
-
-    <!-- ========================= -->
-    <!-- WHEEL LINK -->
-    <!-- ========================= -->
-
     <link name="${name}_wheel">
-
-      <!-- ========================= -->
-      <!-- VISUAL -->
-      <!-- ========================= -->
-
       <visual>
-
-        <origin
-          xyz="0 0 0"
-          rpy="1.5708 0 0"/>
-
-        <geometry>
-
-          <cylinder
-            radius="${wheel_radius}"
-            length="${wheel_width}"/>
-
-        </geometry>
-
+        <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
         <material name="black"/>
-
       </visual>
-
-
-      <!-- ========================= -->
-      <!-- COLLISION -->
-      <!-- ========================= -->
-
       <collision>
-
-        <origin
-          xyz="0 0 0"
-          rpy="1.5708 0 0"/>
-
-        <geometry>
-
-          <cylinder
-            radius="${wheel_radius}"
-            length="${wheel_width}"/>
-
-        </geometry>
-
+        <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
       </collision>
-
-
-      <!-- ========================= -->
-      <!-- INERTIAL -->
-      <!-- ========================= -->
-
       <inertial>
-
         <mass value="${wheel_mass}"/>
-
-        <origin
-          xyz="0 0 0"
-          rpy="1.5708 0 0"/>
-
-        <inertia
-          ixx="0.00616"
-          ixy="0"
-          ixz="0"
-          iyy="0.00616"
-          iyz="0"
-          izz="0.01125"/>
-
+        <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+        <!-- solid cylinder about its own axis (local z after the rpy above) -->
+        <inertia ixx="${wheel_mass * (3 * wheel_radius**2 + wheel_width**2) / 12.0}" ixy="0" ixz="0"
+                 iyy="${wheel_mass * (3 * wheel_radius**2 + wheel_width**2) / 12.0}" iyz="0"
+                 izz="${wheel_mass * wheel_radius**2 / 2.0}"/>
       </inertial>
-
     </link>
 
-
-    <!-- ========================= -->
-    <!-- WHEEL JOINT -->
-    <!-- ========================= -->
-
-    <joint
-      name="${name}_wheel_joint"
-      type="continuous">
-
+    <joint name="${name}_wheel_joint" type="continuous">
       <parent link="base_link"/>
-
       <child link="${name}_wheel"/>
-
-      <origin
-        xyz="${x} ${y} ${wheel_z_offset}"
-        rpy="0 0 0"/>
-
+      <origin xyz="${x} ${y} ${wheel_z_offset}" rpy="0 0 0"/>
       <axis xyz="0 1 0"/>
-
+      <dynamics damping="0.01" friction="0.0"/>
     </joint>
 
+    <gazebo reference="${name}_wheel">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+      <kp>1e6</kp>
+      <kd>100</kd>
+      <minDepth>0.001</minDepth>
+    </gazebo>
   </xacro:macro>
 
 </robot>

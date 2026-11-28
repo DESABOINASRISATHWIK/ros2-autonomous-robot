@@ -1,0 +1,52 @@
+# Mission coordinator parameters (Phase F/G). Poses are in the MAP frame,
+# which for a fresh SLAM run coincides with the robot's spawn pose (0, 0, 0)
+# in mobile_manipulation.world. If you spawn elsewhere or load another map,
+# update these.
+mission_coordinator:
+  ros__parameters:
+    use_sim_time: true
+
+    # --- stations: staging pose ~0.5 m in front of each counter, facing it
+    pickup_station: [2.00, 1.00, 0.0]          # x, y, yaw
+    dropoff_station: [-0.21, 3.00, 3.14159]
+
+    # --- object source: known | ground_truth | perception
+    object_source: known
+    known_object: [3.08, 1.00, 0.42, 0.2]      # x, y, z (centre), yaw  (map)
+    object_size: [0.04, 0.04, 0.04]
+    object_model: pickup_cube                  # gz model (ground truth / attach)
+    perception_topic: /detected_object
+    perception_timeout: 10.0
+    perception_min_confidence: 0.5
+
+    # --- placement: offset of the cube bottom-centre from the drop counter
+    #     front face, measured along the robot heading, after docking
+    place_depth_from_edge: 0.08
+    place_lateral_offset: 0.0
+    drop_marker_world_xy: [-1.28, 3.00]        # Gazebo drop marker, used with ground_truth
+    dropoff_surface_height: 0.40               # counter top z in the placement frame
+
+    # --- docking with the front LiDAR
+    dock_range: 0.10            # desired range from lidar_link to the counter face [m]
+    dock_speed: 0.06            # m/s
+    dock_max_travel: 1.0        # m, abort if the face is not reached
+    dock_sector_deg: 10.0       # +- sector used to measure the face distance
+    undock_distance: 0.45       # m reversed before calling Nav2 again
+
+    # --- behaviour
+    explore_first: false        # wait for /exploration_complete before the task
+    explore_timeout: 900.0
+    nav_retries: 2
+    grasp_retries: 2
+    repeat: 1                   # number of pick/place cycles (alternating direction)
+    stow_pose: [0.0, -1.70, 1.60, 0.80, 0.0]     # compact, inside the Nav2 footprint
+    observe_pose: [1.2, -1.70, 1.60, 0.80, 0.0]  # arm swung aside for the camera (perception)
+    gripper_open: 0.77
+    gripper_closed: 0.0
+    use_attach: true
+
+    # --- frames
+    map_frame: map
+    base_frame: base_link
+    arm_base_frame: arm_base_link
+    lidar_frame: lidar_link

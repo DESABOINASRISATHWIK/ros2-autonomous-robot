@@ -1,75 +1,22 @@
 <?xml version="1.0"?>
-
-<robot
-  xmlns:xacro="http://www.ros.org/wiki/xacro"
-  name="four_wheel_robot_description">
-
-  <!-- ========================= -->
-  <!-- PARAMETERS -->
-  <!-- ========================= -->
+<!--
+  Mobile base ONLY (Phase D): chassis, 4 wheels, 360 deg LiDAR on top.
+  The arm is NOT included here any more - see mobile_manipulator.urdf.xacro.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="four_wheel_robot">
 
   <xacro:include filename="$(find four_wheel_robot_description)/urdf/robot_properties.xacro"/>
-
-
-  <!-- ========================= -->
-  <!-- MATERIALS -->
-  <!-- ========================= -->
-
   <xacro:include filename="$(find four_wheel_robot_description)/urdf/materials.xacro"/>
-
-
-  <!-- ========================= -->
-  <!-- BASE -->
-  <!-- ========================= -->
-
   <xacro:include filename="$(find four_wheel_robot_description)/urdf/base.xacro"/>
-
-
-  <!-- ========================= -->
-  <!-- WHEEL MACRO -->
-  <!-- ========================= -->
-
   <xacro:include filename="$(find four_wheel_robot_description)/urdf/wheel.xacro"/>
+  <xacro:include filename="$(find four_wheel_robot_description)/urdf/lidar.xacro"/>
+  <xacro:include filename="$(find four_wheel_robot_description)/urdf/gazebo.xacro"/>
 
+  <xacro:wheel name="front_left"  x="${wheel_x_offset}"  y="${wheel_y_offset}"/>
+  <xacro:wheel name="front_right" x="${wheel_x_offset}"  y="${-wheel_y_offset}"/>
+  <xacro:wheel name="rear_left"   x="${-wheel_x_offset}" y="${wheel_y_offset}"/>
+  <xacro:wheel name="rear_right"  x="${-wheel_x_offset}" y="${-wheel_y_offset}"/>
 
-  <!-- ========================= -->
-  <!-- FOUR WHEELS -->
-  <!-- ========================= -->
-
-  <xacro:wheel
-    name="front_left"
-    x="${wheel_x_offset}"
-    y="${wheel_y_offset}"/>
-
-  <xacro:wheel
-    name="front_right"
-    x="${wheel_x_offset}"
-    y="${-wheel_y_offset}"/>
-
-  <xacro:wheel
-    name="rear_left"
-    x="${-wheel_x_offset}"
-    y="${wheel_y_offset}"/>
-
-  <xacro:wheel
-    name="rear_right"
-    x="${-wheel_x_offset}"
-    y="${-wheel_y_offset}"/>
-
-
-  <!-- ========================= -->
-  <!-- LIDAR -->
-  <!-- ========================= -->
-
-  <xacro:include
-    filename="$(find four_wheel_robot_description)/urdf/lidar.xacro"/>
-
-
-  <!-- ========================= -->
-  <!-- GAZEBO -->
-  <!-- ========================= -->
-
-  <xacro:include
-    filename="$(find four_wheel_robot_description)/urdf/gazebo.xacro"/>
+  <xacro:lidar_sensor xyz="0 0 0.125"/>
 
 </robot>

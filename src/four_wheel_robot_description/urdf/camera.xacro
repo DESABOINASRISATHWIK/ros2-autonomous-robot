@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!--
+    RGB-D camera with an optional chassis mast.
+      camera_link          x forward, z up (Gazebo sensor convention)
+      camera_optical_link  z forward, x right, y down (ROS optical convention)
+    gz topics (bridged in the launch file):
+      /camera/image  /camera/depth_image  /camera/camera_info  /camera/points
+  -->
+  <xacro:macro name="rgbd_camera" params="parent xyz pitch mast_height:=0.0 mast_xy:='0 0' name:=camera yaw:=0.0 width:=0.10 mass:=0.1">
+    <xacro:if value="${mast_height > 0}">
+      <link name="camera_mast_link">
+        <visual>
+          <origin xyz="0 0 ${mast_height / 2}"/>
+          <geometry><cylinder radius="0.015" length="${mast_height}"/></geometry>
+          <material name="black"/>
+        </visual>
+        <collision>
+          <origin xyz="0 0 ${mast_height / 2}"/>
+          <geometry><cylinder radius="0.015" length="${mast_height}"/></geometry>
+        </collision>
+        <inertial>
+          <mass value="0.2"/>
+          <origin xyz="0 0 ${mast_height / 2}"/>
+          <inertia ixx="${0.2 * mast_height**2 / 12}" ixy="0" ixz="0"
+                   iyy="${0.2 * mast_height**2 / 12}" iyz="0" izz="2.5e-5"/>
+        </inertial>
+      </link>
+      <joint name="camera_mast_joint" type="fixed">
+        <parent link="${parent}"/>
+        <child link="camera_mast_link"/>
+        <origin xyz="${mast_xy} 0.1" rpy="0 0 0"/>
+      </joint>
+    </xacro:if>
+
+    <link name="${name}_link">
+      <visual>
+        <geometry><box size="0.03 ${width} 0.03"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <geometry><box size="0.03 ${width} 0.03"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="${mass}"/>
+        <origin xyz="0 0 0"/>
+        <xacro:box_inertia m="${mass}" x="0.03" y="${width}" z="0.03"/>
+      </inertial>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="0 ${pitch} ${yaw}"/>
+    </joint>
+
+    <link name="${name}_optical_link"/>
+    <joint name="${name}_optical_joint" type="fixed">
+      <parent link="${name}_link"/>
+      <child link="${name}_optical_link"/>
+      <origin xyz="0 0 0" rpy="-1.5707963 0 -1.5707963"/>
+    </joint>
+
+    <gazebo reference="${name}_link">
+      <sensor name="${name}_rgbd" type="rgbd_camera">
+        <topic>/${name}</topic>
+        <gz_frame_id>${name}_optical_link</gz_frame_id>
+        <update_rate>10</update_rate>
+        <always_on>true</always_on>
+        <visualize>false</visualize>
+        <camera>
+          <horizontal_fov>1.2</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>4.0</far>
+          </clip>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.005</stddev>
+          </noise>
+        </camera>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+</robot>

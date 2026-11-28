@@ -1,0 +1,111 @@
+<?xml version="1.0"?>
+<!--
+  Mobile manipulator (Phase E): four-wheel skid-steer base + SO-101 arm +
+  front LiDAR + mast and wrist RGB-D cameras, ONE model, ONE TF tree:
+
+    odom -> base_footprint -> base_link -+- {front,rear}_{left,right}_wheel
+                       +- lidar_bracket -> lidar_link
+                       +- arm_mount -> arm_base_link -> shoulder ... gripper_frame_link
+                       +- camera_mast_link, camera_link -> camera_optical_link
+
+  Layout (base_link frame, x forward, chassis top at z = +0.10):
+    * arm on a 12x12x2 cm plate at x = +0.32 (front of the chassis top),
+      arm_base_link at z = +0.12  (0.42 m above ground)
+    * LiDAR moved to a FRONT BUMPER bracket at x = +0.45, z = +0.03 (scan plane
+      0.33 m above ground). Reason: on top of the chassis the scan plane would
+      cut straight through the arm base and every arm motion would paint
+      phantom obstacles. FOV is limited to +-1.65 rad: beyond that the rays hit
+      the chassis corners (atan2(0.28, -0.05) = 1.75 rad).
+    * camera on a mast at x = +0.12, z = +0.55, pitched down 0.8 rad so it sees
+      the counter top in front of the docked robot over the stowed arm.
+  The standalone world->base_link joint of the old SO-101 URDF no longer exists:
+  the arm root is arm_base_link, rigidly fixed to arm_mount.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mobile_manipulator">
+  <xacro:arg name="controllers_yaml" default="$(find so101_description)/config/so101_controllers.yaml"/>
+  <xacro:arg name="grasp_object" default="pickup_cube"/>
+  <xacro:arg name="use_camera" default="true"/>
+  <xacro:arg name="use_wrist_camera" default="true"/>
+
+  <xacro:include filename="$(find four_wheel_robot_description)/urdf/robot_properties.xacro"/>
+  <xacro:include filename="$(find four_wheel_robot_description)/urdf/materials.xacro"/>
+  <xacro:include filename="$(find four_wheel_robot_description)/urdf/base.xacro"/>
+  <xacro:include filename="$(find four_wheel_robot_description)/urdf/wheel.xacro"/>
+  <xacro:include filename="$(find four_wheel_robot_description)/urdf/lidar.xacro"/>
+  <xacro:include filename="$(find four_wheel_robot_description)/urdf/gazebo.xacro"/>
+  <xacro:include filename="$(find four_wheel_robot_description)/urdf/camera.xacro"/>
+  <xacro:include filename="$(find so101_description)/urdf/so101_arm.xacro"/>
+  <xacro:include filename="$(find so101_description)/urdf/so101.ros2_control.xacro"/>
+  <xacro:include filename="$(find so101_description)/urdf/so101.gazebo.xacro"/>
+
+  <xacro:property name="arm_mount_x" value="0.32"/>
+  <xacro:property name="plate_t" value="0.02"/>
+
+  <!-- wheels -->
+  <xacro:wheel name="front_left"  x="${wheel_x_offset}"  y="${wheel_y_offset}"/>
+  <xacro:wheel name="front_right" x="${wheel_x_offset}"  y="${-wheel_y_offset}"/>
+  <xacro:wheel name="rear_left"   x="${-wheel_x_offset}" y="${wheel_y_offset}"/>
+  <xacro:wheel name="rear_right"  x="${-wheel_x_offset}" y="${-wheel_y_offset}"/>
+
+  <!-- front-bumper LiDAR -->
+  <link name="lidar_bracket">
+    <visual>
+      <geometry><box size="0.06 0.06 0.01"/></geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry><box size="0.06 0.06 0.01"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="0.05"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="1.5e-5" ixy="0" ixz="0" iyy="1.5e-5" iyz="0" izz="3e-5"/>
+    </inertial>
+  </link>
+  <joint name="lidar_bracket_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_bracket"/>
+    <origin xyz="${base_length / 2 + 0.03} 0 0.0" rpy="0 0 0"/>
+  </joint>
+  <xacro:lidar_sensor xyz="${base_length / 2 + 0.05} 0 0.03" min_angle="-1.65" max_angle="1.65"
+                      min_range="0.06" radius="0.04" length="0.04"/>
+
+  <!-- arm mounting plate + SO-101 -->
+  <link name="arm_mount">
+    <visual>
+      <geometry><box size="0.12 0.12 ${plate_t}"/></geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry><box size="0.12 0.12 ${plate_t}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="0.2"/>
+      <origin xyz="0 0 0"/>
+      <xacro:box_inertia m="0.2" x="0.12" y="0.12" z="${plate_t}"/>
+    </inertial>
+  </link>
+  <joint name="arm_mount_plate_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="arm_mount"/>
+    <origin xyz="${arm_mount_x} 0 ${base_height / 2 + plate_t / 2}" rpy="0 0 0"/>
+  </joint>
+  <xacro:so101_arm parent="arm_mount" xyz="0 0 ${plate_t / 2}" rpy="0 0 0"/>
+  <xacro:so101_ros2_control controllers_yaml="$(arg controllers_yaml)"
+                            init_lift="-1.70" init_elbow="1.60" init_wrist_flex="0.80"/>
+  <xacro:so101_gazebo grasp_child_model="$(arg grasp_object)"/>
+
+  <!-- Chassis RGB-D camera for the existing mission detector -->
+  <xacro:if value="$(arg use_camera)">
+    <xacro:rgbd_camera parent="base_link" xyz="0.12 0 0.55" pitch="0.8"
+                       mast_height="0.43" mast_xy="0.10 0"/>
+  </xacro:if>
+
+  <!-- Tool +Z points along the grasp approach. Offset the wrist camera to
+       the side and toe it in toward that approach to clear the fingers. -->
+  <xacro:if value="$(arg use_wrist_camera)">
+    <xacro:rgbd_camera name="wrist_camera" parent="gripper_frame_link"
+                       xyz="0.0749 0 -0.0538726" pitch="-1.30" yaw="${pi}"
+                       width="0.04" mass="0.025"/>
+  </xacro:if>
+</robot>

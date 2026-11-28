@@ -22,13 +22,11 @@ if(BUILD_TESTING)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
 endif()
-install(
-  DIRECTORY
-    urdf
-    launch
-    rviz
-    meshes
-  DESTINATION
-    share/${PROJECT_NAME}
-)
+install(DIRECTORY urdf launch DESTINATION share/${PROJECT_NAME})
+# optional asset folders (only installed if present)
+foreach(dir rviz meshes)
+  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${dir})
+    install(DIRECTORY ${dir} DESTINATION share/${PROJECT_NAME})
+  endif()
+endforeach()
 ament_package()

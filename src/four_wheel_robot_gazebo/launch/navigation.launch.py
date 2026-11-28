@@ -1,6 +1,9 @@
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
+
 import os
 
 
@@ -10,32 +13,12 @@ def generate_launch_description():
         'four_wheel_robot_gazebo'
     )
 
-    nav2_params = os.path.join(
+    default_params = os.path.join(
         pkg_share,
         'config',
         'nav2_params.yaml'
     )
-
-    # ------------------------------------------------
-    # PLANNER SERVER
-    # ------------------------------------------------
-
-    planner_server = Node(
-        package='nav2_planner',
-        executable='planner_server',
-        name='planner_server',
-        output='screen',
-        parameters=[
-            nav2_params,
-            {
-                'use_sim_time': True
-            }
-        ]
-    )
-
-    # ------------------------------------------------
-    # CONTROLLER SERVER
-    # ------------------------------------------------
+    nav2_params_file = LaunchConfiguration('params_file')
 
     controller_server = Node(
         package='nav2_controller',
@@ -43,16 +26,21 @@ def generate_launch_description():
         name='controller_server',
         output='screen',
         parameters=[
-            nav2_params,
-            {
-                'use_sim_time': True
-            }
+            nav2_params_file,
+            {'use_sim_time': True}
         ]
     )
 
-    # ------------------------------------------------
-    # BT NAVIGATOR
-    # ------------------------------------------------
+    planner_server = Node(
+        package='nav2_planner',
+        executable='planner_server',
+        name='planner_server',
+        output='screen',
+        parameters=[
+            nav2_params_file,
+            {'use_sim_time': True}
+        ]
+    )
 
     bt_navigator = Node(
         package='nav2_bt_navigator',
@@ -60,16 +48,21 @@ def generate_launch_description():
         name='bt_navigator',
         output='screen',
         parameters=[
-            nav2_params,
-            {
-                'use_sim_time': True
-            }
+            nav2_params_file,
+            {'use_sim_time': True}
         ]
     )
 
-    # ------------------------------------------------
-    # LIFECYCLE MANAGER
-    # ------------------------------------------------
+    behavior_server = Node(
+        package='nav2_behaviors',
+        executable='behavior_server',
+        name='behavior_server',
+        output='screen',
+        parameters=[
+            nav2_params_file,
+            {'use_sim_time': True}
+        ]
+    )
 
     lifecycle_manager = Node(
         package='nav2_lifecycle_manager',
@@ -77,28 +70,25 @@ def generate_launch_description():
         name='lifecycle_manager_navigation',
         output='screen',
         parameters=[
+            nav2_params_file,
             {
                 'use_sim_time': True,
-
                 'autostart': True,
-
                 'node_names': [
-                    'planner_server',
                     'controller_server',
-                    'bt_navigator'
+                    'planner_server',
+                    'bt_navigator',
+                    'behavior_server'
                 ]
             }
         ]
     )
 
     return LaunchDescription([
-
-        planner_server,
-
+        DeclareLaunchArgument('params_file', default_value=default_params),
         controller_server,
-
+        planner_server,
         bt_navigator,
-
-        lifecycle_manager
-
+        behavior_server,
+        lifecycle_manager,
     ])

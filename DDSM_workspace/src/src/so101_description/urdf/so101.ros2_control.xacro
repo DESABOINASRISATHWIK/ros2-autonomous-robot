@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control hardware description for the SO-101 in Gazebo Sim.
+  Six position-commanded joints (5 arm + gripper). Exactly ONE of these
+  blocks (and one gz_ros2_control plugin) may exist per robot model,
+  otherwise you get two /controller_manager instances.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="so101_joint_if" params="name initial">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">${initial}</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <!--
+    controllers_yaml : absolute path of the controller YAML, normally passed
+                       from launch via  xacro ... controllers_yaml:=<path>
+                       or resolved here with $(find so101_description).
+    position_gain    : gz_ros2_control converts position commands into joint
+                       velocity commands with this P gain. The library default
+                       (0.1) is very sluggish and is a common reason JTC goals
+                       time out. Check your gz_ros2_control version reads it
+                       from <hardware> params (newer releases do).
+  -->
+  <xacro:macro name="so101_ros2_control"
+               params="controllers_yaml position_gain:=5.0
+                       init_pan:=0.0 init_lift:=0.0 init_elbow:=0.0
+                       init_wrist_flex:=0.0 init_wrist_roll:=0.0 init_gripper:=0.0">
+    <ros2_control name="SO101GazeboSystem" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        <param name="position_proportional_gain">${position_gain}</param>
+      </hardware>
+      <xacro:so101_joint_if name="shoulder_pan"  initial="${init_pan}"/>
+      <xacro:so101_joint_if name="shoulder_lift" initial="${init_lift}"/>
+      <xacro:so101_joint_if name="elbow_flex"    initial="${init_elbow}"/>
+      <xacro:so101_joint_if name="wrist_flex"    initial="${init_wrist_flex}"/>
+      <xacro:so101_joint_if name="wrist_roll"    initial="${init_wrist_roll}"/>
+      <xacro:so101_joint_if name="gripper"       initial="${init_gripper}"/>
+    </ros2_control>
+
+    <gazebo>
+      <plugin filename="gz_ros2_control-system"
+              name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>${controllers_yaml}</parameters>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+</robot>

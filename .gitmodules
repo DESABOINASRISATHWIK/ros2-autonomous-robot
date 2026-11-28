@@ -1,0 +1,6 @@
+[submodule "src/SO-ARM100"]
+	path = src/SO-ARM100
+	url = https://github.com/TheRobotStudio/SO-ARM100.git
+[submodule "DDSM_workspace/src/src/SO-ARM100"]
+	path = DDSM_workspace/src/src/SO-ARM100
+	url = https://github.com/TheRobotStudio/SO-ARM100.git

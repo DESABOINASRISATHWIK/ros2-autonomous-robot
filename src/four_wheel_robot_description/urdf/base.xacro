@@ -1,65 +1,27 @@
 <?xml version="1.0"?>
-
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <!-- ========================= -->
-  <!-- BASE LINK -->
-  <!-- ========================= -->
-
   <link name="base_link">
-
-    <!-- ========================= -->
-    <!-- VISUAL -->
-    <!-- ========================= -->
-
     <visual>
-
-      <geometry>
-        <box size="${base_length}
-                   ${base_width}
-                   ${base_height}"/>
-      </geometry>
-
+      <geometry><box size="${base_length} ${base_width} ${base_height}"/></geometry>
       <material name="blue"/>
-
     </visual>
-
-
-    <!-- ========================= -->
-    <!-- COLLISION -->
-    <!-- ========================= -->
-
     <collision>
-
-      <geometry>
-        <box size="${base_length}
-                   ${base_width}
-                   ${base_height}"/>
-      </geometry>
-
+      <geometry><box size="${base_length} ${base_width} ${base_height}"/></geometry>
     </collision>
-
-
-    <!-- ========================= -->
-    <!-- INERTIAL -->
-    <!-- ========================= -->
-
     <inertial>
-
-      <mass value="10.0"/>
-
+      <mass value="${base_mass}"/>
       <origin xyz="0 0 0"/>
-
-      <inertia
-        ixx="0.3333"
-        ixy="0"
-        ixz="0"
-        iyy="0.5667"
-        iyz="0"
-        izz="0.8333"/>
-
+      <xacro:box_inertia m="${base_mass}" x="${base_length}" y="${base_width}" z="${base_height}"/>
     </inertial>
-
   </link>
+
+  <!-- DiffDrive odometry is planar. Raise the chassis above its ground frame. -->
+  <link name="base_footprint"/>
+  <joint name="base_link_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius - wheel_z_offset}" rpy="0 0 0"/>
+  </joint>
 
 </robot>

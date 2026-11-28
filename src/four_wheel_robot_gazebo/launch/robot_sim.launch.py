@@ -1,3 +1,10 @@
+"""Mobile BASE only (Phase D): Gazebo + base + bridge + odom TF + SLAM + Nav2.
+
+    ros2 launch four_wheel_robot_gazebo robot_sim.launch.py explore:=true
+
+For the robot WITH the arm use:
+    ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py
+"""
 from launch_ros.actions import Node, LifecycleNode
 from launch import LaunchDescription
 from launch.actions import (
@@ -5,7 +12,10 @@ from launch.actions import (
     EmitEvent,
     LogInfo,
     RegisterEventHandler,
+    DeclareLaunchArgument,
 )
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.events import matches_action
 from launch_ros.event_handlers import OnStateTransition
@@ -27,19 +37,6 @@ def generate_launch_description():
         gazebo_pkg,
         'config',
         'slam_params.yaml'
-    )
-        # -------------------------
-    # Start Nav2
-    # -------------------------
-
-    navigation_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                gazebo_pkg,
-                'launch',
-                'navigation.launch.py'
-            )
-        )
     )
 
     # -------------------------
@@ -83,8 +80,17 @@ def generate_launch_description():
             )
         )
     )
-       # -------------------------
-    # Publish odom -> base_link TF
+    navigation_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(
+                gazebo_pkg,
+                'launch',
+                'navigation.launch.py'
+            )
+        )
+    )
+    # -------------------------
+    # Publish odom->base_footprint TF
     # -------------------------
 
     odom_tf_broadcaster = Node(
@@ -95,7 +101,6 @@ def generate_launch_description():
             'use_sim_time': True
         }]
     )
-  
 
     # -------------------------
     # Start SLAM Toolbox
@@ -148,8 +153,19 @@ def generate_launch_description():
             ]
         )
     )
+    # -------------------------
+    # Frontier exploration (optional)
+    # -------------------------
+    explorer = Node(
+        package='frontier_explorer',
+        executable='frontier_explorer_node',
+        output='screen',
+        parameters=[{'use_sim_time': True}],
+        condition=IfCondition(LaunchConfiguration('explore'))
+    )
 
     return LaunchDescription([
+        DeclareLaunchArgument('explore', default_value='false'),
         sim_launch,
         spawn_launch,
         bridge_launch,
@@ -157,6 +173,6 @@ def generate_launch_description():
         slam_toolbox_node,
         configure_event,
         activate_event,
-        navigation_launch
+        navigation_launch,
+        explorer,
     ])
-

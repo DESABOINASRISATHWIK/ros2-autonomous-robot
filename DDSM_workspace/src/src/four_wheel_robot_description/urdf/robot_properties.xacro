@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ========================= -->
+  <!-- CHASSIS                   -->
+  <!-- ========================= -->
+  <xacro:property name="base_length" value="0.331118"/>
+  <xacro:property name="base_width" value="0.270"/>   
+  <xacro:property name="base_height" value="0.081247"/>
+  <xacro:property name="base_mass" value="3.82266234"/>
+
+  <!-- ========================= -->
+  <!-- WHEELS                    -->
+  <!-- ========================= -->
+  <xacro:property name="wheel_radius" value="0.050"/>
+  <xacro:property name="wheel_width" value="0.030"/>
+  <xacro:property name="wheel_mass" value="0.35"/>
+  <xacro:property name="wheel_x_offset" value="0.147449"/>
+  <xacro:property name="wheel_y_offset" value="0.153"/>   <!-- 3 mm wheel-to-rail gap -->
+  <xacro:property name="wheel_z_offset" value="-0.041220"/>  <!-- base_link sits 0.09122 m above ground -->
+
+  <!-- Geometric track is 0.306 m. Start skid-steer simulation with 0.46 m
+       effective separation and measure the resulting drift with odom_calibration. -->
+  <xacro:property name="wheel_separation_geometric" value="${2 * wheel_y_offset}"/>
+  <xacro:property name="wheel_separation_effective" value="0.46"/>
+
+  <!-- Solid-cuboid inertia helper -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m * (y*y + z*z) / 12.0}" ixy="0" ixz="0"
+             iyy="${m * (x*x + z*z) / 12.0}" iyz="0"
+             izz="${m * (x*x + y*y) / 12.0}"/>
+  </xacro:macro>
+
+</robot>

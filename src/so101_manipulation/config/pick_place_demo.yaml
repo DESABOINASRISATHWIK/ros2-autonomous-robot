@@ -1,0 +1,22 @@
+# Parameters for the standalone pick-and-place demo (arm_base_link frame).
+# Matches so101_description/worlds/so101_pick_place.sdf.
+so101_pick_place_demo:
+  ros__parameters:
+    use_sim_time: true
+    object_name: test_cube
+    object_position: [0.25, 0.0, 0.02]   # cube centre
+    object_yaw: 0.0
+    object_size: [0.04, 0.04, 0.04]
+    place_position: [0.15, 0.18, 0.0]    # point on table where cube bottom goes
+    place_yaw: 0.0
+    trials: 4                            # alternates A->B, B->A
+    use_ground_truth_pose: true          # /model/test_cube/pose from Gazebo
+    arm_mount_xyz: [0.0, 0.0, 0.40]      # world -> arm_base_link
+    table_center: [0.15, 0.0, -0.21]
+    table_size: [0.70, 0.80, 0.42]
+    use_attach: true                     # DetachableJoint virtual grasp
+    gripper_open: 0.77
+    gripper_closed: 0.0
+    home: [0.0, -1.70, 1.60, -0.50, 0.0]     # raised "ready" pose, well clear of the cube
+    max_joint_velocity: 1.0
+    max_joint_acceleration: 2.0

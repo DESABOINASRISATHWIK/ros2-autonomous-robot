@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+  Standalone SO-101 for Gazebo Sim (Phase A/B).
+  The arm is welded to the world (on top of the test table) so it cannot
+  topple. For the mobile manipulator use
+  four_wheel_robot_description/urdf/mobile_manipulator.urdf.xacro instead -
+  that file mounts the same macro on the chassis and has NO world link.
+
+  xacro args:
+    controllers_yaml  path of controller YAML (default: this package's config)
+    mount_z           height of the arm base above the world origin [m]
+    grasp_object      gz model name the DetachableJoint may attach ('' = off)
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="so101">
+  <xacro:arg name="controllers_yaml" default="$(find so101_description)/config/so101_controllers.yaml"/>
+  <xacro:arg name="mount_z" default="0.40"/>
+  <xacro:arg name="grasp_object" default="test_cube"/>
+
+  <xacro:include filename="$(find so101_description)/urdf/so101_arm.xacro"/>
+  <xacro:include filename="$(find so101_description)/urdf/so101.ros2_control.xacro"/>
+  <xacro:include filename="$(find so101_description)/urdf/so101.gazebo.xacro"/>
+
+  <link name="world"/>
+  <xacro:so101_arm parent="world" xyz="0 0 $(arg mount_z)" rpy="0 0 0"/>
+  <xacro:so101_ros2_control controllers_yaml="$(arg controllers_yaml)"/>
+  <xacro:so101_gazebo grasp_child_model="$(arg grasp_object)"/>
+</robot>

@@ -1,3 +1,9 @@
 build/
 install/
 log/
+.ollama-local/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+src.zip
+.vscode/

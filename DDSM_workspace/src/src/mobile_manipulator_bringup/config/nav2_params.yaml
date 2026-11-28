@@ -1,0 +1,230 @@
+# Nav2 parameters for the MOBILE MANIPULATOR (derived from four_wheel_robot_gazebo/config/nav2_params.yaml)
+controller_server:
+  ros__parameters:
+    use_sim_time: true
+
+    controller_frequency: 10.0
+    enable_stamped_cmd_vel: false
+
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.001
+    min_theta_velocity_threshold: 0.001
+
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["goal_checker"]
+    controller_plugins: ["FollowPath"]
+
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.20
+      movement_time_allowance: 10.0
+
+    goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.20
+      yaw_goal_tolerance: 0.20
+      stateful: true
+
+    FollowPath:
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+
+      # Slower exploration
+      max_linear_vel: 0.20
+
+      # Smoother path following
+      lookahead_dist: 0.8
+      min_lookahead_dist: 0.5
+      max_lookahead_dist: 1.2
+      lookahead_time: 1.5
+
+      # Less aggressive rotation
+      rotate_to_heading_angular_vel: 0.4
+      rotate_to_heading_min_angle: 1.0
+
+      transform_tolerance: 0.2
+      use_velocity_scaled_lookahead_dist: false
+
+      # Slow down near the goal
+      min_approach_linear_velocity: 0.1
+      approach_velocity_scaling_dist: 0.6
+
+      # Collision protection
+      use_collision_detection: true
+      max_allowed_time_to_collision_up_to_carrot: 1.5
+
+      # Regulated velocity
+      use_regulated_linear_velocity_scaling: true
+      use_cost_regulated_linear_velocity_scaling: false
+
+      regulated_linear_scaling_min_radius: 0.9
+      regulated_linear_scaling_min_speed: 0.15
+
+      # Rotation behavior
+      use_rotate_to_heading: true
+      allow_reversing: false
+
+      cost_scaling_dist: 0.6
+      cost_scaling_gain: 1.0
+
+
+planner_server:
+  ros__parameters:
+    use_sim_time: true
+
+    expected_planner_frequency: 5.0
+
+    planner_plugins: ["GridBased"]
+
+    GridBased:
+      plugin: "nav2_navfn_planner::NavfnPlanner"
+      tolerance: 0.5
+      use_astar: false
+      allow_unknown: true
+
+
+bt_navigator:
+  ros__parameters:
+    use_sim_time: true
+
+    global_frame: map
+    robot_base_frame: base_link
+
+    transform_tolerance: 0.5
+
+
+behavior_server:
+  ros__parameters:
+    use_sim_time: true
+
+    global_frame: map
+    robot_base_frame: base_link
+
+    transform_tolerance: 0.5
+
+    cycle_frequency: 10.0
+
+    # Keep command type consistent with Gazebo bridge
+    enable_stamped_cmd_vel: false
+
+    behavior_plugins:
+      - spin
+      - backup
+      - wait
+
+    spin:
+      plugin: "nav2_behaviors::Spin"
+
+    backup:
+      plugin: "nav2_behaviors::BackUp"
+
+    wait:
+      plugin: "nav2_behaviors::Wait"
+
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      use_sim_time: true
+
+      global_frame: map
+      robot_base_frame: base_link
+
+      update_frequency: 2.0
+      publish_frequency: 1.0
+
+      resolution: 0.05
+
+      track_unknown_space: true
+      rolling_window: false
+
+      # DDSM with the SO-101 stowed. Mesh bounds extend to x = 0.263 m.
+      footprint: "[[0.265, 0.175], [0.265, -0.175], [-0.205, -0.175], [-0.205, 0.175]]"
+      footprint_padding: 0.02
+
+      plugins:
+        - static_layer
+        - obstacle_layer
+        - inflation_layer
+
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: true
+
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+
+        observation_sources: scan
+
+        scan:
+          topic: /scan
+          data_type: LaserScan
+          clearing: true
+          marking: true
+          obstacle_max_range: 8.0
+          raytrace_max_range: 10.0
+          obstacle_min_range: 0.06
+          raytrace_min_range: 0.0
+
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.70
+
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      use_sim_time: true
+
+      global_frame: odom
+      robot_base_frame: base_link
+
+      update_frequency: 5.0
+      publish_frequency: 2.0
+
+      rolling_window: true
+
+      width: 6
+      height: 6
+      resolution: 0.05
+
+      # DDSM with the SO-101 stowed. Mesh bounds extend to x = 0.263 m.
+      footprint: "[[0.265, 0.175], [0.265, -0.175], [-0.205, -0.175], [-0.205, 0.175]]"
+      footprint_padding: 0.02
+
+      plugins:
+        - obstacle_layer
+        - inflation_layer
+
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+
+        observation_sources: scan
+
+        scan:
+          topic: /scan
+          data_type: LaserScan
+          clearing: true
+          marking: true
+          obstacle_max_range: 8.0
+          raytrace_max_range: 10.0
+          obstacle_min_range: 0.06
+          raytrace_min_range: 0.0
+
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.70
+
+
+lifecycle_manager_navigation:
+  ros__parameters:
+    use_sim_time: true
+
+    autostart: true
+
+    node_names:
+      - controller_server
+      - planner_server
+      - bt_navigator
+      - behavior_server

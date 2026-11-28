@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    2D LiDAR as a macro so the base-only robot (top centre, full 360 deg)
+    and the mobile manipulator (front bumper, ~190 deg, below the arm)
+    can place it differently.
+      xyz        lidar_link origin in base_link
+      min_angle / max_angle   horizontal FOV [rad]
+      radius     sensor body radius (visual/collision)
+  -->
+  <xacro:macro name="lidar_sensor"
+               params="xyz:='0 0 0.125' min_angle:=-3.14159 max_angle:=3.14159
+                       min_range:=0.12 max_range:=10.0 radius:=0.08 length:=0.05">
+    <link name="lidar_link">
+      <visual>
+        <geometry><cylinder radius="${radius}" length="${length}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="${radius}" length="${length}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.1"/>
+        <origin xyz="0 0 0"/>
+        <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+      </inertial>
+    </link>
+
+    <joint name="lidar_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="lidar_link"/>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+    </joint>
+
+    <gazebo reference="lidar_link">
+      <sensor name="lidar" type="gpu_lidar">
+        <topic>/scan</topic>
+        <!-- Without gz_frame_id gz-sim stamps scans with a scoped frame
+             (model/link/sensor) that does not exist in TF and slam_toolbox
+             silently drops every scan. -->
+        <gz_frame_id>lidar_link</gz_frame_id>
+        <update_rate>10</update_rate>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>720</samples>
+              <resolution>1</resolution>
+              <min_angle>${min_angle}</min_angle>
+              <max_angle>${max_angle}</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>${min_range}</min>
+            <max>${max_range}</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.005</stddev>
+          </noise>
+        </ray>
+        <always_on>true</always_on>
+        <visualize>true</visualize>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+
+</robot>

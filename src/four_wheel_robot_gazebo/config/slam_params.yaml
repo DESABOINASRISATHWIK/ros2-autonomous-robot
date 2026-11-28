@@ -6,7 +6,7 @@ slam_toolbox:
     # Frames
     odom_frame: odom
     map_frame: map
-    base_frame: base_link
+    base_frame: base_footprint
 
     # Laser
     scan_topic: /scan

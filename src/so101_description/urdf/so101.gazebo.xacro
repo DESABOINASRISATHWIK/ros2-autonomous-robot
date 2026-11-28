@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo-only extras for the SO-101:
+    * contact/friction parameters on the jaws
+    * optional DetachableJoint "virtual grasp" (reliable sim grasping)
+
+  DetachableJoint: when enabled, publishing gz.msgs.Empty on
+  /so101/attach creates a fixed joint gripper_link -> <child_model>/<child_link>
+  at their CURRENT relative pose (no teleport); /so101/detach removes it.
+  NOTE: depending on the gz-sim version the joint may be created at startup;
+  so101_manipulation.arm_interface therefore publishes one detach on start.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="so101_gazebo" params="grasp_child_model:='' grasp_child_link:=link">
+    <gazebo reference="gripper_link">
+      <mu1>1.5</mu1><mu2>1.5</mu2><kp>1e5</kp><kd>10</kd><minDepth>0.0005</minDepth>
+    </gazebo>
+    <gazebo reference="moving_jaw_so101_v1_link">
+      <mu1>1.5</mu1><mu2>1.5</mu2><kp>1e5</kp><kd>10</kd><minDepth>0.0005</minDepth>
+    </gazebo>
+
+    <xacro:if value="${grasp_child_model != ''}">
+      <gazebo>
+        <plugin filename="gz-sim-detachable-joint-system"
+                name="gz::sim::systems::DetachableJoint">
+          <parent_link>gripper_link</parent_link>
+          <child_model>${grasp_child_model}</child_model>
+          <child_link>${grasp_child_link}</child_link>
+          <attach_topic>/so101/attach</attach_topic>
+          <detach_topic>/so101/detach</detach_topic>
+          <output_topic>/so101/grasp_state</output_topic>
+          <suppress_child_warning>true</suppress_child_warning>
+        </plugin>
+      </gazebo>
+    </xacro:if>
+  </xacro:macro>
+</robot>

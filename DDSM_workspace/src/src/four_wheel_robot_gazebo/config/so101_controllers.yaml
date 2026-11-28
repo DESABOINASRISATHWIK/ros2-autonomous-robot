@@ -1,0 +1,81 @@
+# SO-101 controllers for gz_ros2_control (Gazebo Sim).
+#
+# Loaded by the gz_ros2_control plugin (<parameters> in the URDF) so the
+# controller_manager inside Gazebo already knows every controller type and
+# its parameters; the spawners only load/configure/activate.
+#
+# The arm and the gripper are separate JointTrajectoryControllers:
+#   /arm_controller/follow_joint_trajectory      (5 joints)
+#   /gripper_controller/follow_joint_trajectory  (1 joint)
+# Together they claim all six position command interfaces.
+controller_manager:
+  ros__parameters:
+    update_rate: 100          # Hz; must be <= physics rate (1/max_step_size)
+    use_sim_time: true
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    gripper_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+joint_state_broadcaster:
+  ros__parameters:
+    joints:
+      - shoulder_pan
+      - shoulder_lift
+      - elbow_flex
+      - wrist_flex
+      - wrist_roll
+      - gripper
+    interfaces:
+      - position
+      - velocity
+
+arm_controller:
+  ros__parameters:
+    joints:
+      - shoulder_pan
+      - shoulder_lift
+      - elbow_flex
+      - wrist_flex
+      - wrist_roll
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    state_publish_rate: 50.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
+    open_loop_control: false
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      goal_time: 2.0              # extra time allowed after trajectory end
+      shoulder_pan:  {trajectory: 0.0, goal: 0.03}
+      shoulder_lift: {trajectory: 0.0, goal: 0.03}
+      elbow_flex:    {trajectory: 0.0, goal: 0.03}
+      wrist_flex:    {trajectory: 0.0, goal: 0.03}
+      wrist_roll:    {trajectory: 0.0, goal: 0.05}
+
+gripper_controller:
+  ros__parameters:
+    joints:
+      - gripper
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
+    constraints:
+      stopped_velocity_tolerance: 0.5
+      goal_time: 1.0
+      # When the jaws close on an object they stall before the commanded
+      # position; a goal tolerance of 0 disables the goal check so the grasp
+      # action still reports SUCCESS. Grasp success is verified separately.
+      gripper: {trajectory: 0.0, goal: 0.0}
