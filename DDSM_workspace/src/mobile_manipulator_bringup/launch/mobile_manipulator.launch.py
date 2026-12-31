@@ -3,6 +3,7 @@
     ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py
     ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py object_source:=perception
     ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py explore:=true
+    ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py language_commands:=true
     ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py mission:=false   # just the robot
 
 Brings up:
@@ -51,13 +52,24 @@ def generate_launch_description():
         DeclareLaunchArgument('world', default_value=os.path.join(bringup, 'worlds', 'mobile_manipulation.world')),
         DeclareLaunchArgument('gui', default_value='true'),
         DeclareLaunchArgument('rviz', default_value='true'),
-        DeclareLaunchArgument('explore', default_value='false', description='run frontier exploration first'),
+        DeclareLaunchArgument(
+            'explore',
+            default_value=PythonExpression([
+                "'true' if '", lc('language_commands'), "' == 'true' else 'false'"
+            ]),
+            description='map the environment before the mission (defaults on with language commands)'),
         DeclareLaunchArgument('mission', default_value='true', description='start the mission coordinator'),
-        DeclareLaunchArgument('language_commands', default_value='false',
-                              choices=['true', 'false'],
-                              description='wait for a language command through local Ollama'),
-        DeclareLaunchArgument('vlm_model', default_value='qwen3-vl:2b-instruct'),
-        DeclareLaunchArgument('object_source', default_value='known',
+        DeclareLaunchArgument('language_commands', default_value='false', choices=['true', 'false'],
+                              description='enable local vision-language mission commands'),
+        DeclareLaunchArgument('language_model', default_value='qwen3-vl'),
+        DeclareLaunchArgument('map_save_path',
+                              default_value=os.path.join(os.path.expanduser('~'), '.ros', 'maps', 'explored_map'),
+                              description='prefix for saved exploration map files'),
+        DeclareLaunchArgument(
+            'object_source',
+            default_value=PythonExpression([
+                "'perception' if '", lc('language_commands'), "' == 'true' else 'known'"
+            ]),
                               description='known | ground_truth | perception'),
         DeclareLaunchArgument('odometry_source', default_value='wheel',
                               choices=['wheel', 'ground_truth'],
@@ -156,7 +168,7 @@ def generate_launch_description():
 
     explorer = Node(package='frontier_explorer', executable='frontier_explorer_node', output='screen',
                     parameters=[{'use_sim_time': True, 'return_to_start': False,
-                                 'map_save_path': os.path.expanduser('~/ROBOT/maps/explored_map')}],
+                                 'map_save_path': lc('map_save_path')}],
                     condition=IfCondition(lc('explore')))
 
     detector = Node(package='mobile_manipulator_bringup', executable='object_detector', output='screen',
@@ -167,7 +179,7 @@ def generate_launch_description():
         PythonExpression(["'", lc('language_commands'), "' == 'false'"]), value_type=bool)
     language = Node(package='mobile_manipulator_bringup', executable='language_mission',
                     output='screen', condition=IfCondition(lc('language_commands')),
-                    parameters=[{'model': lc('vlm_model')}])
+                    parameters=[{'model': lc('language_model')}])
 
     mission = Node(package='mobile_manipulator_bringup', executable='mission_coordinator', output='screen',
                    parameters=[mission_params, {'use_sim_time': True,

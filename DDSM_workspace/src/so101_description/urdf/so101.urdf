@@ -1,5 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated using onshape-to-robot -->
 <!-- Onshape https://cad.onshape.com/documents/7715cc284bb430fe6dab4ffd/w/4fd0791b683777b02f8d975a/e/826c553ede3b7592eb9ca800 -->
+<robot name="so101_new_calib">
   <!-- Materials -->
   <material name="3d_printed">
     <color rgba="1.0 0.82 0.12 1.0"/>
@@ -487,15 +489,6 @@
       <state_interface name="velocity"/>
     </joint>
   </ros2_control>
-
-  <gazebo>
-    <plugin
-      filename="libgz_ros2_control-system.so"
-      name="gz_ros2_control::GazeboSimROS2ControlPlugin">
-
-      <parameters>
-        /home/sathwik/ROBOT/install/so101_description/share/so101_description/config/so101_controllers.yaml
-      </parameters>
-
-    </plugin>
-  </gazebo>
+  <!-- gz_ros2_control plugin removed because the original export referenced a machine-specific YAML path.
+       For Gazebo use urdf/so101_standalone.urdf.xacro (portable, anchored to world). -->
+</robot>

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DDSM Mission Console</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172522;
+      --muted: #61716c;
+      --paper: #f3f6f1;
+      --card: #fff;
+      --line: #dce5df;
+      --green: #13745d;
+      --green-dark: #0d5a49;
+      --red: #a53a35;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    main { width: min(850px, calc(100% - 32px)); margin: 42px auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
+    h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -0.04em; margin: 0; }
+    h2 { font-size: 1.05rem; margin: 0 0 14px; }
+    p { color: var(--muted); line-height: 1.55; margin: 7px 0 0; }
+    .eyebrow { color: var(--green); font-size: .75rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 7px; }
+    .badge { border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; background: var(--card); color: var(--muted); font-size: .88rem; white-space: nowrap; }
+    .badge::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #9aa8a2; border-radius: 50%; margin-right: 8px; }
+    .badge.online { color: var(--green-dark); }
+    .badge.online::before { background: #1db487; box-shadow: 0 0 0 3px #1db48722; }
+    .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 8px 28px #19382b08; }
+    .wide { grid-column: 1 / -1; }
+    .quick { display: grid; gap: 10px; }
+    button { appearance: none; border: 0; border-radius: 10px; cursor: pointer; font: inherit; font-weight: 680; padding: 12px 15px; transition: transform .12s, background .12s; }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:disabled { cursor: not-allowed; opacity: .48; }
+    .primary { background: var(--green); color: white; }
+    .primary:hover:not(:disabled) { background: var(--green-dark); }
+    .secondary { background: #edf3ef; color: var(--ink); text-align: left; }
+    .secondary:hover:not(:disabled) { background: #e1ece5; }
+    .cancel { background: #fff0ee; color: var(--red); }
+    .row { display: flex; gap: 10px; align-items: center; }
+    textarea { width: 100%; min-height: 105px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: inherit; color: var(--ink); background: #fcfdfb; outline: none; }
+    textarea:focus { border-color: #58a28d; box-shadow: 0 0 0 3px #58a28d20; }
+    .command-row { display: flex; gap: 10px; margin-top: 10px; }
+    .command-row button { flex: 0 0 auto; }
+    .state { display: inline-flex; padding: 7px 10px; border-radius: 8px; background: #edf3ef; color: var(--green-dark); font-weight: 720; font-size: .9rem; }
+    .status-text { min-height: 48px; margin-top: 12px; padding: 12px; background: #f7f9f6; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); white-space: pre-wrap; }
+    .hint { font-size: .83rem; }
+    @media (max-width: 650px) {
+      main { margin: 24px auto; }
+      header { align-items: flex-start; flex-direction: column; }
+      .grid { grid-template-columns: 1fr; }
+      .wide { grid-column: auto; }
+      .command-row { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <div class="eyebrow">Mobile manipulator</div>
+        <h1>DDSM Mission Console</h1>
+        <p>Send a task, check the camera, and follow mission status.</p>
+      </div>
+      <div id="connection" class="badge">Connecting to ROS…</div>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Quick commands</h2>
+        <div class="quick">
+          <button class="primary" id="startTask" disabled>Pick up red cube → green marker</button>
+          <button class="secondary" data-command="What can you see in the camera image?" disabled>Describe camera view</button>
+          <button class="secondary" data-command="Is the red cube visible in the camera image?" disabled>Check for the red cube</button>
+        </div>
+        <p class="hint">Movement is limited to the configured cube-transfer mission.</p>
+      </article>
+
+      <article class="card">
+        <h2>Mission</h2>
+        <div style="margin-bottom: 10px">Map: <span id="mapStatus" class="state">Waiting for ROS</span></div>
+        <div>Current state: <span id="missionState" class="state">Waiting for ROS</span></div>
+        <div id="modelStatus" class="status-text" role="status" aria-live="polite">No model response yet.</div>
+        <div class="row" style="margin-top: 12px">
+          <button id="cancelTask" class="cancel" disabled>Cancel mission</button>
+        </div>
+      </article>
+
+      <article class="card wide">
+        <h2>Write a command</h2>
+        <textarea id="command" maxlength="1000" placeholder="For example: Bring the red block over to the green square."></textarea>
+        <div class="command-row">
+          <button class="primary" id="sendCommand" disabled>Send to model</button>
+        </div>
+        <p class="hint">The local Qwen model receives the command and a fresh chassis-camera frame.</p>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const wsUrl = 'ws://127.0.0.1:9090';
+      const connection = document.getElementById('connection');
+      const state = document.getElementById('missionState');
+      const mapStatus = document.getElementById('mapStatus');
+      const modelStatus = document.getElementById('modelStatus');
+      const commandBox = document.getElementById('command');
+      const sendButton = document.getElementById('sendCommand');
+      const startButton = document.getElementById('startTask');
+      const cancelButton = document.getElementById('cancelTask');
+      const customButtons = [...document.querySelectorAll('[data-command]')];
+      let rosSocket;
+      let commandAdvertised = false;
+
+      function setConnected(connected) {
+        connection.textContent = connected ? 'ROS connected' : 'ROS disconnected';
+        connection.classList.toggle('online', connected);
+        sendButton.disabled = !connected;
+        startButton.disabled = !connected;
+        cancelButton.disabled = !connected;
+        customButtons.forEach(button => { button.disabled = !connected; });
+        if (!connected) state.textContent = 'Waiting for ROS';
+        if (!connected) mapStatus.textContent = 'Waiting for ROS';
+      }
+
+      function send(payload) {
+        if (rosSocket && rosSocket.readyState === WebSocket.OPEN) {
+          rosSocket.send(JSON.stringify(payload));
+        }
+      }
+
+      function publishCommand(text) {
+        const trimmed = text.trim();
+        if (!trimmed) {
+          modelStatus.textContent = 'Enter a command first.';
+          return;
+        }
+        if (!commandAdvertised) {
+          modelStatus.textContent = 'ROS publisher is not ready yet.';
+          return;
+        }
+        send({
+          op: 'publish',
+          topic: '/mission/language_command',
+          msg: {data: trimmed},
+        });
+        modelStatus.textContent = 'Command sent. Waiting for the local model…';
+      }
+
+      function connect() {
+        rosSocket = new WebSocket(wsUrl);
+        rosSocket.onopen = () => {
+          setConnected(true);
+          send({
+            op: 'advertise',
+            id: 'ddsm-command-publisher',
+            topic: '/mission/language_command',
+            type: 'std_msgs/msg/String',
+            latch: false,
+          });
+          commandAdvertised = true;
+          send({
+            op: 'subscribe',
+            id: 'ddsm-language-status',
+            topic: '/mission/language_status',
+            type: 'std_msgs/msg/String',
+            queue_length: 1,
+          });
+          send({
+            op: 'subscribe',
+            id: 'ddsm-mission-state',
+            topic: '/mission/state',
+            type: 'std_msgs/msg/String',
+            queue_length: 1,
+          });
+          send({
+            op: 'subscribe',
+            id: 'ddsm-exploration-complete',
+            topic: '/exploration_complete',
+            type: 'std_msgs/msg/Bool',
+            queue_length: 1,
+          });
+        };
+        rosSocket.onmessage = event => {
+          let data;
+          try { data = JSON.parse(event.data); } catch { return; }
+          if (data.op !== 'publish' || !data.msg) return;
+          if (data.topic === '/mission/language_status') modelStatus.textContent = data.msg.data;
+          if (data.topic === '/mission/state') state.textContent = data.msg.data;
+          if (data.topic === '/exploration_complete') {
+            mapStatus.textContent = data.msg.data ? 'Map ready' : 'Exploring';
+          }
+        };
+        rosSocket.onerror = () => {
+          connection.textContent = 'Cannot reach rosbridge';
+          connection.classList.remove('online');
+        };
+        rosSocket.onclose = () => {
+          commandAdvertised = false;
+          setConnected(false);
+          window.setTimeout(connect, 2000);
+        };
+      }
+
+      startButton.addEventListener('click', () => {
+        publishCommand('Pick up the red cube and put it on the green marker.');
+      });
+      customButtons.forEach(button => {
+        button.addEventListener('click', () => publishCommand(button.dataset.command));
+      });
+      sendButton.addEventListener('click', () => publishCommand(commandBox.value));
+      commandBox.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') publishCommand(commandBox.value);
+      });
+      cancelButton.addEventListener('click', () => {
+        if (!window.confirm('Cancel the currently running mission?')) return;
+        send({
+          op: 'call_service',
+          id: `ddsm-cancel-${Date.now()}`,
+          service: '/mission/cancel',
+          type: 'std_srvs/srv/Trigger',
+          args: {},
+        });
+        modelStatus.textContent = 'Cancel requested.';
+      });
+      connect();
+    })();
+  </script>
+</body>
+</html>

@@ -16,8 +16,8 @@ setup(
     zip_safe=True,
     maintainer='DESABOINASRISATHWIK',
     maintainer_email='ai24btech11007@iith.ac.in',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    description='Frontier-based exploration that sends Nav2 NavigateToPose goals.',
+    license='Apache-2.0',
     extras_require={
         'test': [
             'pytest',

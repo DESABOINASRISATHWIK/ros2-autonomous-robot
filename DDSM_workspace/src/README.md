@@ -1,6 +1,6 @@
 # DDSM mobile manipulator with SO-101
 
-Workspace: `DDSM_workspace` (packages in `src/src`). ROS 2 Lyrical, Gazebo Sim 10.x, `ros_gz`, `gz_ros2_control`, Nav2, slam_toolbox.
+Workspace: `DDSM_workspace` (packages in `src`). ROS 2 Lyrical, Gazebo Sim 10.x, `ros_gz`, `gz_ros2_control`, Nav2, slam_toolbox.
 
 ## Chassis dimensions and assumptions
 
@@ -30,7 +30,7 @@ assembled chassis and wheels before applying these values to hardware.
 ## Run the DDSM mission
 
 ```bash
-cd /home/sathwik/robot_ch/DDSM_workspace
+cd /path/to/DDSM_workspace
 source /opt/ros/lyrical/setup.bash
 source install/setup.bash
 ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py \
@@ -42,48 +42,90 @@ the scans for SLAM and docking. To test wheel odometry, use
 `odometry_source:=wheel`. The cameras are enabled by default. For a
 headless run, add `gui:=false rviz:=false`.
 
-## Language commands with the local vision model
+## Language commands with a local vision model
 
-The workspace contains a local CPU Ollama runtime and the Qwen vision model.
-Start it in its own terminal. The adapter sends JPEGs from the chassis and
-wrist cameras to Ollama at `127.0.0.1:11434`.
+Language commands use a local vision-language model to check the command and
+the current chassis-camera image. The model can start the configured red-cube
+transfer, describe the image, or reject an unsupported request. Nav2, the
+mission state machine, and the arm grasp planner produce and execute motion;
+the model never sends wheel or joint commands. The pickup/drop-off stations
+remain configured in `mobile_manipulator_bringup/config/mission.yaml`.
+
+Install `llama.cpp` once with its official Linux installer, then start the free Qwen3-VL 2B quantized model in
+its own terminal. This model is about 1.1 GB on disk; its vision encoder and
+runtime need additional memory. The initial GPU offload is limited because
+Gazebo shares the laptop's 4 GB GPU. The model weights use the Apache 2.0
+license. A current `llama.cpp` build is required for Qwen3-VL.
 
 ```bash
-cd /home/sathwik/robot_ch/DDSM_workspace
-OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS="$PWD/.ollama-local/models" \
-  OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 .ollama-local/bin/ollama serve
+curl -LsSf https://llama.app/install.sh | sh
+llama serve -hf Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M \
+  -a qwen3-vl --host 127.0.0.1 --port 8080 --ctx-size 4096 -ngl 10
 ```
 
-If Ollama is already installed and running on this machine, you can use it
-instead after running `ollama pull qwen3-vl:2b-instruct`.
-
-Run the DDSM launch with automatic mission start disabled by language mode.
+In another terminal, launch with camera-based cube detection and language
+commands enabled. Language mode starts frontier exploration automatically and
+holds the mission until mapping completes and you send a command:
 
 ```bash
-cd /home/sathwik/robot_ch/DDSM_workspace
+cd /path/to/DDSM_workspace
 source /opt/ros/lyrical/setup.bash
 source install/setup.bash
 ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py \
-  language_commands:=true odometry_source:=ground_truth object_source:=ground_truth
+  language_commands:=true object_source:=perception odometry_source:=ground_truth
 ```
 
-In another ROS-sourced terminal, send a command after the camera feeds appear.
-Budget about two minutes for two-camera inference on the bundled CPU runtime.
+After the camera feed appears, send a text command from another ROS-sourced
+terminal and read the decision status:
 
 ```bash
 ros2 topic pub --once /mission/language_command std_msgs/msg/String \
-  "{data: 'Carry the red cube to the green square on the other counter.'}"
+  "{data: 'Please take the red block to the green square.'}"
 ros2 topic echo /mission/language_status --qos-durability transient_local
 ```
 
-Use `/mission/state` to follow physical execution and the existing
-`/mission/cancel` Trigger service to stop a running mission. A command such
-as “What do the cameras see?” requests an observation and leaves the robot
-stationary. The configured red-cube transfer is the only supported motion
-command. The vision model classifies the request and describes camera
-images. The mission coordinator uses the selected object-pose source,
-LiDAR, Nav2 and the grasp planner for execution. Restart Gazebo for a
-fresh cube after a completed transfer.
+The command text and resized chassis-camera frame stay on the computer and
+are sent to the local model server. No API key or paid service is needed.
+Use `language_commands:=false` to run without the language interface.
+This interface accepts text over a ROS topic; microphone speech recognition
+is not included.
+
+## Browser control panel
+
+Rebuild once to install the page, and install the ROS WebSocket bridge:
+
+```bash
+cd /path/to/DDSM_workspace
+source /opt/ros/lyrical/setup.bash
+colcon build --base-paths src --symlink-install \
+  --packages-select mobile_manipulator_bringup
+source install/setup.bash
+sudo apt install ros-lyrical-rosbridge-server
+```
+
+Start the bridge in a separate terminal:
+
+```bash
+cd /path/to/DDSM_workspace
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+ros2 launch rosbridge_server rosbridge_websocket_launch.xml
+```
+
+In one more terminal, serve the bundled page and open `http://127.0.0.1:8000`:
+
+```bash
+cd /path/to/DDSM_workspace
+source /opt/ros/lyrical/setup.bash
+source install/setup.bash
+python3 -m http.server 8000 \
+  --directory "$(ros2 pkg prefix mobile_manipulator_bringup)/share/mobile_manipulator_bringup/ui" \
+  --bind 127.0.0.1
+```
+
+The page connects to rosbridge on port 9090 and provides quick task buttons,
+a custom command box, mission status, and a cancel button. Keep the browser on
+the same laptop as ROS; the page uses a local WebSocket connection.
 
 ## Gazebo validation
 
@@ -95,10 +137,6 @@ to the Gazebo pose-backed odometry run. The encoder-only run matched
 straight distance (0.751 m estimated vs 0.752 m actual), but estimated
 177.8° for a 91.1° turn and missed the arc endpoint by 0.788 m.
 Use the pose-backed mode for this Gazebo demonstration.
-
-See `log/ddsm_validation/mission.json` and
-`log/ddsm_validation/map_audit.log` from the workspace root. The wheel-only
-measurements are in `log/ddsm_validation/wheel_calibration.json`.
 
 ## Packages
 
@@ -114,19 +152,19 @@ measurements are in `log/ddsm_validation/wheel_calibration.json`.
 ## Build
 
 ```bash
-cd /home/sathwik/robot_ch/DDSM_workspace
+cd /path/to/DDSM_workspace
 source /opt/ros/lyrical/setup.bash
-rosdep install --from-paths src/src --ignore-src -r -y
-colcon build --base-paths src/src --symlink-install
+rosdep install --from-paths src --ignore-src -r -y
+colcon build --base-paths src --symlink-install
 source install/setup.bash
 ```
 
 Offline unit tests (no simulator needed):
 
 ```bash
-cd /home/sathwik/robot_ch/DDSM_workspace/src/src/so101_manipulation && python3 -m pytest test -q          # kinematics, IK, planning
-cd /home/sathwik/robot_ch/DDSM_workspace/src/src/frontier_explorer && python3 -m pytest test/test_frontier_core.py -q
-cd /home/sathwik/robot_ch/DDSM_workspace/src/src/mobile_manipulator_bringup && python3 -m pytest test -q   # docking, perception
+cd /path/to/DDSM_workspace/src/so101_manipulation && python3 -m pytest test -q          # kinematics, IK, planning
+cd /path/to/DDSM_workspace/src/frontier_explorer && python3 -m pytest test/test_frontier_core.py -q
+cd /path/to/DDSM_workspace/src/mobile_manipulator_bringup && python3 -m pytest test -q   # docking, perception
 ```
 
 ## Run — in the order of the work plan
@@ -143,7 +181,7 @@ cd /home/sathwik/robot_ch/DDSM_workspace/src/src/mobile_manipulator_bringup && p
 | E | `ros2 launch four_wheel_robot_description display.launch.py model:=mobile_manipulator`; `ros2 run mobile_manipulator_bringup stability_report` | single tree in RViz; `STABLE` |
 | E–F | `ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py` | `/mission/state` goes to `SUCCESS`; report in `~/.ros/mission_logs/` |
 | G | `ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py object_source:=perception` | same, with the cube pose from the camera |
-| H | `ros2 run mobile_manipulator_bringup system_smoke_test --ros-args -p use_sim_time:=true`; `bash src/src/mobile_manipulator_bringup/scripts/run_trials.sh 5 known`; `ros2 run mobile_manipulator_bringup evaluate` | `results.md` + plots in the evaluation output directory |
+| H | `ros2 run mobile_manipulator_bringup system_smoke_test --ros-args -p use_sim_time:=true`; `bash src/mobile_manipulator_bringup/scripts/run_trials.sh 5 known`; `ros2 run mobile_manipulator_bringup evaluate` | `results.md` + plots in the evaluation output directory |
 
 Mission control: `ros2 service call /mission/cancel std_srvs/srv/Trigger` (stops base and arm, keeps any held object), `ros2 service call /mission/start std_srvs/srv/Trigger` (run again; use `-p autostart:=false` to wait for it).
 

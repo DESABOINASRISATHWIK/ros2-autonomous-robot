@@ -33,6 +33,7 @@
   <exec_depend>four_wheel_robot_description</exec_depend>
   <exec_depend>four_wheel_robot_gazebo</exec_depend>
   <exec_depend>frontier_explorer</exec_depend>
+  <exec_depend>rosbridge_server</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
 

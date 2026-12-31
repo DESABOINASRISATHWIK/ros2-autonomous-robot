@@ -1,7 +1,7 @@
 # ROS 2 Autonomous Mobile Manipulator — Complete Work Plan
 
 **Project:** Four-wheel differential-drive robot + SO-101 arm, Gazebo Sim, ROS 2 Lyrical  
-**Workspace:** `~/ROBOT` (source: `~/ROBOT/src`)  
+**Workspace:** `DDSM_workspace` (source: `DDSM_workspace/src`)  
 **Goal:** Autonomously explore/map, navigate to a pickup location, grasp and transport an object, and place it at a destination.
 
 > **Status convention:** `[x]` implemented and verified; `[~]` implemented in code and verified offline (unit tests / static checks) but **not yet run in Gazebo** — run the listed command to close it; `[ ]` pending.
@@ -13,7 +13,7 @@
 | # | Problem | Fix |
 |---|---|---|
 | 1 | Nav2 used `robot_radius: 0.30`; the chassis half-diagonal is ~0.52 m (wheels to y = ±0.38) | full-robot `footprint` polygons (base: ±0.42 × ±0.40; with arm/LiDAR: x to +0.57) |
-| 2 | `so101.urdf` pointed at `/home/sathwik/ROBOT/install/.../so101_controllers.yaml` | xacro `$(find so101_description)` / launch-resolved path |
+| 2 | `so101.urdf` pointed at a machine-specific install path | xacro `$(find so101_description)` / launch-resolved path |
 | 3 | Current `so101.urdf` has **no world anchor** (`world→base_link` was removed) → the standalone arm is a free body | `so101_standalone.urdf.xacro` welds `arm_base_link` to `world` at the table height |
 | 4 | Combined xacro put the arm plate (z 0.10–0.12) and LiDAR (z 0.125) both at the chassis centre → overlapping bodies and the scan plane through the arm | arm at the front of the chassis, LiDAR on a front-bumper bracket below the arm |
 | 5 | Base-only `robot_sim.launch.py` spawned arm controllers on timers | base launch is arm-free; combined launch chains spawners on process exit |
@@ -25,7 +25,7 @@
 ## 1. Workspace and existing components
 
 ```text
-~/ROBOT/
+DDSM_workspace/
 ├── src/
 │   ├── four_wheel_robot_description/  # Mobile base URDF/Xacro, meshes
 │   ├── four_wheel_robot_gazebo/       # Gazebo integration, launches/config
@@ -115,7 +115,7 @@ gz topic -l | grep clock
 ## 4. Phase B — Make standalone arm simulation reproducible
 
 - [~] Create a dedicated SO-101 Gazebo launch that starts the world, sets resource paths, publishes robot description, spawns exactly once, and starts controllers in order.
-- [~] Replace hard-coded `/home/sathwik/.../install/.../so101_controllers.yaml` with a package-resolved launch parameter or other portable configuration mechanism.
+- [~] Replace hard-coded the machine-specific install path with a package-resolved launch parameter or other portable configuration mechanism.
 - [~] Set `GZ_SIM_RESOURCE_PATH` in the launch environment; include package mesh directories.
 - [~] Verify visual/collision meshes, mass/inertia, collision response, gravity, stable anchoring, and joint damping.
 - [~] Add a fixed worktable and graspable test cube with known size, mass, friction, and pose.
@@ -271,7 +271,7 @@ INITIALIZE
 ## 12. Immediate next session — exact starting point (updated)
 
 ```bash
-cd ~/ROBOT && colcon build --symlink-install && source install/setup.bash
+cd /path/to/DDSM_workspace && colcon build --symlink-install && source install/setup.bash
 ros2 launch so101_description gazebo.launch.py                 # terminal 1
 ros2 run so101_manipulation diagnose_controllers.sh             # terminal 2 -> fix the first FAIL
 ros2 launch so101_manipulation arm_smoke_test.launch.py         # M1 + M2

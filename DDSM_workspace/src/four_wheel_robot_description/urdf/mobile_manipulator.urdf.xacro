@@ -92,8 +92,8 @@
 
   <!-- Chassis RGB-D camera for the existing mission detector -->
   <xacro:if value="$(arg use_camera)">
-    <xacro:rgbd_camera parent="base_link" xyz="-0.11 0 0.49" pitch="0.75"
-                       mast_height="0.45" mast_xy="-0.115 0" mast_z="${deck_z}"/>
+    <xacro:rgbd_camera parent="base_link" xyz="0.16 -0.12 0.60" pitch="0.82" yaw="0.54"
+                       mast_height="0.55" mast_xy="0.16 -0.12" mast_z="${deck_z}"/>
   </xacro:if>
 
   <!-- Tool +Z points along the grasp approach. Offset the wrist camera to

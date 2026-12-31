@@ -1,6 +1,6 @@
 """Phase H - aggregate trial logs into a results table (+ plots).
 
-    ros2 run mobile_manipulator_bringup evaluate [--out ~/ROBOT/results]
+    ros2 run mobile_manipulator_bringup evaluate [--out ~/.ros/results]
 
 Reads
   ~/.ros/mission_logs/mission_*.json        (mission_coordinator)
@@ -31,12 +31,12 @@ def load(pattern):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('--out', default=os.path.expanduser('~/ROBOT/results'))
+    ap.add_argument('--out', default=os.path.join(os.path.expanduser('~'), '.ros', 'results'))
     a, _ = ap.parse_known_args(argv)
     os.makedirs(a.out, exist_ok=True)
     md = ['# Evaluation results', '']
 
-    missions = load('~/.ros/mission_logs/mission_*.json')
+    missions = load(os.path.expanduser('~/.ros/mission_logs/mission_*.json'))
     if missions:
         ok = [m for _, m in missions if m.get('outcome') == 'SUCCESS']
         times = [m['total_time'] for m in ok if 'total_time' in m]
@@ -59,7 +59,7 @@ def main(argv=None):
             md += [f'| {k} | {np.mean(v):.1f} | {np.max(v):.1f} | {len(v)} |' for k, v in states.items()]
             md.append('')
 
-    pp = load('~/.ros/so101_tests/pick_place_*.json')
+    pp = load(os.path.expanduser('~/.ros/so101_tests/pick_place_*.json'))
     if pp:
         trials = [t for _, d in pp for t in d.get('trials', [])]
         ok = [t for t in trials if t.get('success')]
@@ -70,7 +70,7 @@ def main(argv=None):
                '- failures: ' + ('; '.join(t.get('reason', '') for t in trials if not t.get('success')) or 'none'),
                '']
 
-    smoke = load('~/.ros/so101_tests/*/summary.json')
+    smoke = load(os.path.expanduser('~/.ros/so101_tests/*/summary.json'))
     if smoke:
         _, s = smoke[-1]
         md += ['## Arm controller smoke test (latest)', '', f'- overall: {"PASS" if s.get("pass") else "FAIL"}', '',
@@ -82,7 +82,7 @@ def main(argv=None):
                           f'{"yes" if r.get("pass") else "no"} |')
         md.append('')
 
-    odo = load('~/.ros/odom_calibration_*.json')
+    odo = load(os.path.expanduser('~/.ros/odom_calibration_*.json'))
     if odo:
         _, o = odo[-1]
         md += ['## Odometry (latest calibration run)', '',

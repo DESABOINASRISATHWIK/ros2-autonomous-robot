@@ -28,7 +28,7 @@ from std_msgs.msg import Float32
 from visualization_msgs.msg import Marker
 
 from .geom import transform_to_matrix, yaw_to_quat
-from .perception_core import localize
+from .perception_core import color_mask, localize
 
 
 def image_to_numpy(msg: Image):
@@ -109,6 +109,13 @@ class ObjectDetector(Node):
                        self.min_pixels, hue_ranges=self.hue_ranges, s_min=self.s_min, v_min=self.v_min)
         if det is None:
             self.conf_pub.publish(Float32(data=0.0))
+            red_pixels = int(color_mask(
+                rgb, hue_ranges=self.hue_ranges, s_min=self.s_min, v_min=self.v_min).sum())
+            self.get_logger().warning(
+                f'no usable red-object pose (red pixels={red_pixels}, '
+                f'depth encoding={self.depth.encoding}, image={self.rgb.width}x{self.rgb.height}); '
+                'check that the cube is in view and has valid depth',
+                throttle_duration_sec=5.0)
             return
         ps = PoseStamped()
         ps.header.frame_id = self.target_frame

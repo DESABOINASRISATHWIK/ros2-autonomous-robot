@@ -5,7 +5,7 @@
   <version>0.0.0</version>
   <description>Frontier-based exploration that sends Nav2 NavigateToPose goals.</description>
   <maintainer email="ai24btech11007@iith.ac.in">DESABOINASRISATHWIK</maintainer>
-  <license>TODO: License declaration</license>
+  <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
   <depend>nav_msgs</depend>

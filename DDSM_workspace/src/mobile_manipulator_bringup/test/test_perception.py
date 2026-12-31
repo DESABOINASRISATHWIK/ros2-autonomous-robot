@@ -14,13 +14,15 @@ FX = W / 2 / math.tan(HFOV / 2)
 K = [FX, 0, W / 2, 0, FX, H / 2, 0, 0, 1]
 
 
-def cam_pose(pos, pitch):
+def cam_pose(pos, pitch, yaw=0.0):
     """Camera optical frame in world: camera_link x fwd pitched down, optical z fwd."""
     cp, sp = math.cos(pitch), math.sin(pitch)
     R_link = np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]])          # Ry(pitch)
     R_opt = np.array([[0, 0, 1], [-1, 0, 0], [0, -1, 0]])              # link <- optical
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    R_yaw = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]])
     T = np.eye(4)
-    T[:3, :3] = R_link @ R_opt
+    T[:3, :3] = R_yaw @ R_link @ R_opt
     T[:3, 3] = pos
     return T
 
@@ -63,8 +65,9 @@ def render(T_wc, cube_c, cube_yaw, size=0.04):
 
 @pytest.mark.parametrize('yaw', [0.0, 0.2, 0.6])
 def test_cube_localisation_accuracy(yaw):
-    # docked robot: base_link at x ~2.45, camera at base (0.12, 0, 0.55) + base height 0.30
-    T_wc = cam_pose([2.45 + 0.12, 1.0, 0.85], pitch=0.8)
+    # Match the forward, side-mounted combined-robot camera when docked.
+    T_wc = cam_pose([2.72 + 0.16, 1.0 - 0.12, 0.09122 + 0.60],
+                    pitch=0.82, yaw=0.54)
     cube = [3.08, 1.0, 0.42]
     rgb, depth = render(T_wc, cube, yaw)
     det = localize(rgb, depth, K, T_wc, min_pixels=20)
@@ -76,7 +79,7 @@ def test_cube_localisation_accuracy(yaw):
 
 
 def test_no_object_no_detection():
-    T_wc = cam_pose([2.57, 1.0, 0.85], pitch=0.8)
+    T_wc = cam_pose([2.88, 0.88, 0.69122], pitch=0.82, yaw=0.54)
     rgb, depth = render(T_wc, [10, 10, -5], 0.0)   # cube out of view
     assert localize(rgb, depth, K, T_wc) is None
 
