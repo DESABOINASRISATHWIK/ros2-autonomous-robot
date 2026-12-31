@@ -120,14 +120,23 @@ def find_frontiers(grid: np.ndarray, cost: Optional[np.ndarray] = None, min_size
 
 
 def score(size_m: float, dist_m: float, gain_weight: float = 1.0, dist_weight: float = 0.5) -> float:
-    """Higher is better: information gain (frontier length) minus travel cost."""
+    """Higher is better: frontier length reward minus travel cost."""
     return gain_weight * size_m - dist_weight * dist_m
 
 
 def select(frontiers: Sequence[Frontier], robot_xy, to_world, resolution: float,
            blacklist: Sequence[Tuple[float, float]] = (), blacklist_radius: float = 0.8,
-           min_dist: float = 0.6, max_dist: float = 15.0, **score_kw):
-    """Return (frontier, goal_xy, score) of the best candidate or None."""
+           min_dist: float = 0.6, max_dist: float = 15.0,
+           grid: Optional[np.ndarray] = None, info_radius_m: float = 2.0,
+           info_weight: float = 0.4,
+           visited: Sequence[Tuple[float, float]] = (), visited_radius: float = 0.3,
+           robot_yaw: Optional[float] = None, turn_weight: float = 0.15, **score_kw):
+    """Return the best goal using travel cost and nearby unknown-space gain.
+
+    Failed goals use a wider exclusion radius than successfully visited goals:
+    the latter should not prevent exploring a new frontier just around the
+    corner from a previously reached one.
+    """
     best = None
     for f in frontiers:
         gx, gy = to_world(*f.goal_rc)
@@ -136,7 +145,22 @@ def select(frontiers: Sequence[Frontier], robot_xy, to_world, resolution: float,
             continue
         if any(np.hypot(gx - bx, gy - by) < blacklist_radius for bx, by in blacklist):
             continue
+        if any(np.hypot(gx - vx, gy - vy) < visited_radius for vx, vy in visited):
+            continue
         s = score(f.size * resolution, d, **score_kw)
+        if grid is not None and info_radius_m > 0.0:
+            row, col = f.goal_rc
+            radius = max(1, int(np.ceil(info_radius_m / resolution)))
+            r0, r1 = max(0, row - radius), min(grid.shape[0], row + radius + 1)
+            c0, c1 = max(0, col - radius), min(grid.shape[1], col + radius + 1)
+            rr, cc = np.ogrid[r0:r1, c0:c1]
+            disk = (rr - row) ** 2 + (cc - col) ** 2 <= radius ** 2
+            unknown_area = float(np.count_nonzero((grid[r0:r1, c0:c1] == UNKNOWN) & disk)) * resolution ** 2
+            s += info_weight * np.sqrt(unknown_area)
+        if robot_yaw is not None and turn_weight > 0.0:
+            heading = float(np.arctan2(gy - robot_xy[1], gx - robot_xy[0]))
+            delta = abs((heading - robot_yaw + np.pi) % (2.0 * np.pi) - np.pi)
+            s -= turn_weight * delta
         if best is None or s > best[2]:
             best = (f, (gx, gy), s)
     return best

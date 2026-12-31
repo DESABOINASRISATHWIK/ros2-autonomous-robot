@@ -65,6 +65,12 @@ def generate_launch_description():
         DeclareLaunchArgument('map_save_path',
                               default_value=os.path.join(os.path.expanduser('~'), '.ros', 'maps', 'explored_map'),
                               description='prefix for saved exploration map files'),
+        DeclareLaunchArgument('information_radius', default_value='2.0',
+                              description='unknown-space lookahead radius in metres'),
+        DeclareLaunchArgument('information_weight', default_value='0.4',
+                              description='weight for nearby unknown-space gain'),
+        DeclareLaunchArgument('visited_radius', default_value='0.3',
+                              description='revisit exclusion radius for reached goals in metres'),
         DeclareLaunchArgument(
             'object_source',
             default_value=PythonExpression([
@@ -168,7 +174,10 @@ def generate_launch_description():
 
     explorer = Node(package='frontier_explorer', executable='frontier_explorer_node', output='screen',
                     parameters=[{'use_sim_time': True, 'return_to_start': False,
-                                 'map_save_path': lc('map_save_path')}],
+                                 'map_save_path': lc('map_save_path'),
+                                 'information_radius': lc('information_radius'),
+                                 'information_weight': lc('information_weight'),
+                                 'visited_radius': lc('visited_radius')}],
                     condition=IfCondition(lc('explore')))
 
     detector = Node(package='mobile_manipulator_bringup', executable='object_detector', output='screen',

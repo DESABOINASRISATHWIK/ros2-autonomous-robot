@@ -16,7 +16,8 @@ Improvements over the first version:
 
 Parameters (defaults in brackets):
   min_frontier_size [8 cells], min_goal_distance [0.6], max_goal_distance [15.0],
-  distance_weight [0.5], blacklist_radius [0.8], progress_timeout [30.0],
+  distance_weight [0.5], information_radius [2.0], information_weight [0.4],
+  turn_weight [0.15], blacklist_radius [0.8], visited_radius [0.3], progress_timeout [30.0],
   goal_timeout [180.0], empty_cycles_to_finish [5], return_to_start [true],
   map_save_path [''], robot_frame ['base_link'], global_frame ['map'],
   costmap_topic ['/global_costmap/costmap'], period [2.0]
@@ -50,7 +51,11 @@ class FrontierExplorer(Node):
         self.min_dist = float(p('min_goal_distance', 0.6).value)
         self.max_dist = float(p('max_goal_distance', 15.0).value)
         self.dist_w = float(p('distance_weight', 0.5).value)
+        self.info_radius = float(p('information_radius', 2.0).value)
+        self.info_weight = float(p('information_weight', 0.4).value)
+        self.turn_weight = float(p('turn_weight', 0.15).value)
         self.bl_radius = float(p('blacklist_radius', 0.8).value)
+        self.visited_radius = float(p('visited_radius', 0.3).value)
         self.progress_timeout = float(p('progress_timeout', 30.0).value)
         self.goal_timeout = float(p('goal_timeout', 180.0).value)
         self.empty_to_finish = int(p('empty_cycles_to_finish', 5).value)
@@ -97,9 +102,16 @@ class FrontierExplorer(Node):
         self.cost = msg
 
     def robot_xy(self):
+        pose = self.robot_pose()
+        return None if pose is None else pose[:2]
+
+    def robot_pose(self):
         try:
             t = self.tf_buffer.lookup_transform(self.global_frame, self.robot_frame, rclpy.time.Time())
-            return t.transform.translation.x, t.transform.translation.y
+            q = t.transform.rotation
+            yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y),
+                             1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+            return t.transform.translation.x, t.transform.translation.y, yaw
         except Exception as e:  # noqa: BLE001
             self.get_logger().warning(f'no {self.global_frame}->{self.robot_frame}: {e}',
                                       throttle_duration_sec=5.0)
@@ -123,9 +135,10 @@ class FrontierExplorer(Node):
     def explore(self):
         if self.finished or self.map is None:
             return
-        rxy = self.robot_xy()
-        if rxy is None:
+        rpose = self.robot_pose()
+        if rpose is None:
             return
+        rxy = rpose[:2]
         if self.start_xy is None:
             self.start_xy = rxy
         if self.goal_handle is not None:
@@ -140,8 +153,12 @@ class FrontierExplorer(Node):
 
         grid, cost = self._grids()
         frontiers = find_frontiers(grid, cost, min_size=self.min_size)
-        pick = select(frontiers, rxy, to_world, res, self.blacklist + self.visited, self.bl_radius,
-                      self.min_dist, self.max_dist, dist_weight=self.dist_w)
+        pick = select(frontiers, rxy, to_world, res, self.blacklist, self.bl_radius,
+                      self.min_dist, self.max_dist, grid=grid,
+                      info_radius_m=self.info_radius, info_weight=self.info_weight,
+                      visited=self.visited, visited_radius=self.visited_radius,
+                      robot_yaw=rpose[2], turn_weight=self.turn_weight,
+                      dist_weight=self.dist_w)
         self.publish_markers(frontiers, to_world, pick)
         if pick is None:
             self.empty_cycles += 1

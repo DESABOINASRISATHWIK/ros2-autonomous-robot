@@ -160,12 +160,18 @@ def generate_launch_description():
         package='frontier_explorer',
         executable='frontier_explorer_node',
         output='screen',
-        parameters=[{'use_sim_time': True}],
+        parameters=[{'use_sim_time': True,
+                     'information_radius': LaunchConfiguration('information_radius'),
+                     'information_weight': LaunchConfiguration('information_weight'),
+                     'visited_radius': LaunchConfiguration('visited_radius')}],
         condition=IfCondition(LaunchConfiguration('explore'))
     )
 
     return LaunchDescription([
         DeclareLaunchArgument('explore', default_value='false'),
+        DeclareLaunchArgument('information_radius', default_value='2.0'),
+        DeclareLaunchArgument('information_weight', default_value='0.4'),
+        DeclareLaunchArgument('visited_radius', default_value='0.3'),
         sim_launch,
         spawn_launch,
         bridge_launch,

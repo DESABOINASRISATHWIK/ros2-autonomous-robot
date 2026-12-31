@@ -42,6 +42,21 @@ the scans for SLAM and docking. To test wheel odometry, use
 `odometry_source:=wheel`. The cameras are enabled by default. For a
 headless run, add `gui:=false rviz:=false`.
 
+Frontier goals are ranked using frontier length and the amount of unknown map
+space within a local lookahead radius, with travel distance and turn size as
+costs. Reached goals use a smaller revisit radius than failed goals, so a
+successful viewpoint does not suppress nearby frontiers in other directions.
+Tune the information estimate when exploring with:
+
+```bash
+ros2 launch mobile_manipulator_bringup mobile_manipulator.launch.py \
+  explore:=true information_radius:=2.5 information_weight:=0.5 visited_radius:=0.25
+```
+
+`information_radius` is in metres. Increasing `information_weight` favors
+frontiers with more unknown cells nearby; lowering `visited_radius` allows
+more closely spaced viewpoints after a goal succeeds.
+
 ## Language commands with a local vision model
 
 Language commands use a local vision-language model to check the command and
@@ -146,7 +161,7 @@ Use the pose-backed mode for this Gazebo demonstration.
 | `so101_manipulation` | URDF-driven FK / Jacobian / IK, quintic trajectories, capsule-vs-box collision checks, grasp planner, ROS arm interface, controller smoke test, pick-and-place demo, workspace report, controller diagnosis script, 54 unit tests |
 | `four_wheel_robot_description` | base-only robot and the combined `mobile_manipulator.urdf.xacro` (one model, one TF tree), LiDAR and RGB-D camera macros |
 | `four_wheel_robot_gazebo` | worlds, base bring-up (Gazebo + SLAM + Nav2), bridge, spawn, `odom_tf_broadcaster` |
-| `frontier_explorer` | hardened frontier exploration (clustering, costmap-aware goals, blacklist, watchdog, termination, map save) |
+| `frontier_explorer` | frontier exploration ranked by nearby unknown-space gain, with costmap-aware goals, separate failed/reached goal suppression, watchdog, termination, and map save |
 | `mobile_manipulator_bringup` | one-command launch, mission coordinator (state machine), RGB-D object detector, docking, odometry calibration, TF audit, stability report, system smoke test, evaluation |
 
 ## Build
